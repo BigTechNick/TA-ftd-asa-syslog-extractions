@@ -1,6 +1,6 @@
 # FTD and ASA Syslog Field Extractions Add-on for Cisco Secure Firewall
 
-Version 1.1.3. App ID (folder name): `TA-ftd-asa-syslog-extractions`.
+Version 1.1.4. App ID (folder name): `TA-ftd-asa-syslog-extractions`.
 
 Search-time field extractions for Cisco Secure Firewall Threat Defense (FTD)
 and ASA syslog message IDs, sourcetype `cisco:asa`, that neither the Splunk
@@ -100,6 +100,7 @@ Tested with Cisco Security Cloud 4.1.3 and Splunk Common Information Model 8.8.0
 | `cisco:sfw:estreamer` action | Fastpath and other access control actions left raw | Same action lookup; CIM values such as `success` on VPN events pass through |
 | `cisco:asa` action (Network_Traffic) | Empty on the message IDs this add-on extracts (106010, 106021, 106102, 302017 / 302018, 302037 / 302038, 313008, Probe 302013 / 302014, 302014 / 302016 with a dotted or @ destination user); `flow` (not a CIM value) on 419002 duplicate SYNs | The raw decision word is extracted as `action`, which Cisco's own action lookup maps to `allowed` / `blocked` / `teardown`; 419002 is `blocked` (the firewall drops the duplicate SYN) |
 | `cisco:asa` Network_Sessions | 725003 / 725007 (SSL session resume / terminated, no user) tagged as sessions | `ftdx_asa_network_sessions`: Cisco's list without those two |
+| `cisco:asa` VPN session ends (Network_Sessions) | 113019 (VPN session disconnected) and 716002 (WebVPN session terminated) have action `blocked` from Cisco's message ID lookup, though nothing was denied, and no `end` tag | action `ended`; eventtype `ftdx_asa_session_end` adds the `end` tag (Session_End) |
 
 Event types switched off (`disabled = 1`): `cisco_syslog_ConnectionEvent_begin_connect`,
 `cisco_syslog_ConnectionEvent_end_connect`, `cisco_syslog_FileEvent`,
@@ -187,6 +188,13 @@ Data model summaries built before the upgrade keep the old tags until they are r
 out, so check `tstats` over a window that starts after the upgrade.
 
 ## Release notes
+
+### 1.1.4
+
+* `cisco:asa`: VPN session ends 113019 (VPN session disconnected) and 716002 (WebVPN session
+  terminated) now have action `ended` instead of `blocked` (nothing was denied; the session ended),
+  and the `end` tag (new eventtype `ftdx_asa_session_end`), so they count as Session_End in
+  Network_Sessions.
 
 ### 1.1.3
 
