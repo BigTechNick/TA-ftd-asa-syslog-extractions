@@ -109,13 +109,23 @@ def main():
     evals = sorted(k for k in asa if k.startswith(("EVAL-", "LOOKUP-", "FIELDALIAS-")))
     check(evals == ["EVAL-action"], f"[cisco:asa] sets only EVAL-action besides extractions {evals}")
     check(asa.get("EVAL-action") == 'case(message_id=="419002", "blocked", message_id=="113019" OR message_id=="716002", '
-          '"ended", true(), action)',
-          "[cisco:asa] EVAL-action changes only 419002 (blocked) and 113019 / 716002 (ended), keeps every other action")
+          '"ended", message_id=="716058", "paused", true(), action)',
+          "[cisco:asa] EVAL-action changes only 419002 (blocked), 113019 / 716002 (ended) and 716058 (paused), "
+          "keeps every other action")
     ets = conf("eventtypes.conf")
     check(ets.get("ftdx_asa_session_end", {}).get("search") ==
           '(sourcetype="cisco:asa") (message_id="113019" OR message_id="716002")', "ftdx_asa_session_end covers 113019 and 716002")
     tg = conf("tags.conf").get("eventtype=ftdx_asa_session_end", {})
     check(all(tg.get(t) == "enabled" for t in ("network", "session", "end")), "ftdx_asa_session_end is tagged network, session, end")
+    check(ets.get("ftdx_asa_session_start", {}).get("search") ==
+          '(sourcetype="cisco:asa") (message_id="113039" OR message_id="716001")', "ftdx_asa_session_start covers 113039 and 716001")
+    tg = conf("tags.conf").get("eventtype=ftdx_asa_session_start", {})
+    check(all(tg.get(t) == "enabled" for t in ("network", "session", "start")),
+          "ftdx_asa_session_start is tagged network, session, start")
+    tunnel = {"722022", "722023", "722028", "722037"}
+    for name in ("ftdx_asa_session_start", "ftdx_asa_session_end"):
+        found = set(re.findall(r'message_id="(\d+)"', ets.get(name, {}).get("search", "")))
+        check(not found & tunnel, f"{name}: no per-tunnel SVC message IDs (722022 / 722023 / 722028 / 722037)")
 
     transforms = conf("transforms.conf")
     lk = transforms.get("ftdx_cim_action_lookup", {})

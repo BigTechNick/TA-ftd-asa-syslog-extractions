@@ -1,6 +1,6 @@
 # FTD and ASA Syslog Field Extractions Add-on for Cisco Secure Firewall
 
-Version 1.1.4. App ID (folder name): `TA-ftd-asa-syslog-extractions`.
+Version 1.1.5. App ID (folder name): `TA-ftd-asa-syslog-extractions`.
 
 Search-time field extractions for Cisco Secure Firewall Threat Defense (FTD)
 and ASA syslog message IDs, sourcetype `cisco:asa`, that neither the Splunk
@@ -101,6 +101,8 @@ Tested with Cisco Security Cloud 4.1.3 and Splunk Common Information Model 8.8.0
 | `cisco:asa` action (Network_Traffic) | Empty on the message IDs this add-on extracts (106010, 106021, 106102, 302017 / 302018, 302037 / 302038, 313008, Probe 302013 / 302014, 302014 / 302016 with a dotted or @ destination user); `flow` (not a CIM value) on 419002 duplicate SYNs | The raw decision word is extracted as `action`, which Cisco's own action lookup maps to `allowed` / `blocked` / `teardown`; 419002 is `blocked` (the firewall drops the duplicate SYN) |
 | `cisco:asa` Network_Sessions | 725003 / 725007 (SSL session resume / terminated, no user) tagged as sessions | `ftdx_asa_network_sessions`: Cisco's list without those two |
 | `cisco:asa` VPN session ends (Network_Sessions) | 113019 (VPN session disconnected) and 716002 (WebVPN session terminated) have action `blocked` from Cisco's message ID lookup, though nothing was denied, and no `end` tag | action `ended`; eventtype `ftdx_asa_session_end` adds the `end` tag (Session_End) |
+| `cisco:asa` VPN session starts (Network_Sessions) | 113039 (AnyConnect parent session started) and 716001 (WebVPN session started) have no `start` tag, so Session_Start had no VPN starts to pair with the ends | eventtype `ftdx_asa_session_start` adds the `start` tag (Session_Start). Per-tunnel SVC messages (722022 / 722023 / 722028 / 722037) are left without start / end: one session opens several tunnels |
+| `cisco:asa` 716058 (Network_Sessions) | AnyConnect session lost connection, waiting to resume: action `blocked` from Cisco's message ID lookup, though nothing was denied | action `paused` |
 
 Event types switched off (`disabled = 1`): `cisco_syslog_ConnectionEvent_begin_connect`,
 `cisco_syslog_ConnectionEvent_end_connect`, `cisco_syslog_FileEvent`,
@@ -188,6 +190,15 @@ Data model summaries built before the upgrade keep the old tags until they are r
 out, so check `tstats` over a window that starts after the upgrade.
 
 ## Release notes
+
+### 1.1.5
+
+* `cisco:asa`: VPN session starts 113039 (AnyConnect parent session started) and 716001 (WebVPN
+  session started) now have the `start` tag (new eventtype `ftdx_asa_session_start`), so they
+  count as Session_Start and pair with the 1.1.4 session ends (113019 / 716002). The per-tunnel
+  SVC messages (722022 / 722023 / 722028 / 722037) are deliberately not tagged start / end.
+* `cisco:asa`: 716058 (AnyConnect session lost connection, waiting to resume) now has action
+  `paused` instead of `blocked`.
 
 ### 1.1.4
 
